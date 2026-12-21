@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: soos-christmas-gift
+    name: soogift
     runtime: static
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
