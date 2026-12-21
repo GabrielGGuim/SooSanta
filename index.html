@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>Soo's Christmas Gift</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="vignette"></div>
+  <div id="povMask"></div>
+  <div id="povLids">
+    <div class="lid lid-top" id="lidTop"></div>
+    <div class="lid lid-bot" id="lidBot"></div>
+  </div>
+
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-star">✦</span>
+      <span>SOO'S CHRISTMAS GIFT</span>
+    </div>
+    <div id="topRight">
+      <div id="locationPill" class="pill hidden">Bedroom</div>
+      <button id="soundBtn" class="icon-btn" aria-label="Toggle sound" title="Sound">🔊</button>
+    </div>
+  </header>
+
+  <div id="loading" class="overlay show">
+    <div class="loading-card">
+      <div class="spinner">❄</div>
+      <p>Waking up a little Christmas magic…</p>
+    </div>
+  </div>
+
+  <div id="dateOverlay" class="overlay">
+    <div class="date-text">December 25th<span>…</span></div>
+  </div>
+
+  <div id="dialogue" class="overlay">
+    <div class="dialogue-card">
+      <div class="dialogue-icon">🎄</div>
+      <div id="dialogueText" class="dialogue-text">Good morning, Soo! 🎄</div>
+      <button id="dialogueBtn" class="btn gold-btn">Continue</button>
+    </div>
+  </div>
+
+  <!-- Touch controls -->
+  <div id="controls" class="controls">
+    <div class="controls-label">CONTROLS</div>
+    <div id="dpad" class="dpad">
+      <button class="dpad-btn up" data-dir="up" aria-label="Move forward">▲</button>
+      <button class="dpad-btn left" data-dir="left" aria-label="Move left">◀</button>
+      <div class="dpad-center"></div>
+      <button class="dpad-btn right" data-dir="right" aria-label="Move right">▶</button>
+      <button class="dpad-btn down" data-dir="down" aria-label="Move back">▼</button>
+    </div>
+  </div>
+  <button id="actionBtn" class="action-btn hidden">🚪 Open Door</button>
+
+  <!-- Gift prompt -->
+  <div id="giftModal" class="overlay">
+    <div class="gift-card">
+      <div class="gift-card-icon">🎁</div>
+      <h2>A special gift for you</h2>
+      <p>Someone prepared this just for you.</p>
+      <button id="openGiftBtn" class="btn gold-btn">OPEN GIFT 🎁</button>
+    </div>
+  </div>
+
+  <!-- Gift focus HUD -->
+  <div id="focusHud" class="focus-hud hidden">
+    <div class="focus-title">Tap the gift! 🎁</div>
+    <div id="tapDots" class="tap-dots"><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div>
+    <div class="focus-sub">or press Space / Enter</div>
+  </div>
+
+  <div id="flash"></div>
+
+  <!-- Video reveal -->
+  <div id="videoOverlay" class="video-overlay">
+    <div id="videoStage">
+      <video id="giftVideo" src="/soo-video.mp4" playsinline controls preload="auto"></video>
+      <button id="videoCloseBtn" class="round-close" aria-label="Back to room">✕</button>
+      <button id="videoTapBtn" class="btn gold-btn hidden">▶ Tap to play</button>
+      <div id="videoEnd" class="video-end hidden">
+        <div class="video-end-inner">
+          <div class="end-heart">❤️</div>
+          <h2>Merry Christmas, Soo</h2>
+          <p>This little world was made just for you.</p>
+          <div class="end-buttons">
+            <button id="replayBtn" class="btn gold-btn">Watch again</button>
+            <button id="backBtn" class="btn ghost-btn">Back to the room</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="fade"></div>
+  <div id="toast"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

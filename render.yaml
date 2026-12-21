@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: soos-christmas-gift
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+    headers:
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /soo.glb
+        name: Cache-Control
+        value: no-cache
