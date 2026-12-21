@@ -4,6 +4,7 @@ import { Sfx } from './audio.js';
 import { createSoo } from './character.js';
 import { buildBedroom, buildLivingRoom } from './rooms.js';
 import { glowTexture } from './utils.js';
+import { initAnalytics, trackEvent, getAnalyticsInfo } from './analytics.js';
 
 gsap.ticker.lagSmoothing(0);
 
@@ -42,6 +43,7 @@ const focusTitle = document.querySelector('.focus-title');
 const focusSub = document.querySelector('.focus-sub');
 
 const sfx = new Sfx();
+initAnalytics();
 
 // ---------- Renderer / Scene ----------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -306,6 +308,7 @@ dialogueBtn.addEventListener('click', () => {
 
 function startPlay() {
   mode = 'play';
+  trackEvent('game_started', { room: 'bedroom' });
   camMode = 'follow';
   setControls(true);
   setLocation('Bedroom');
@@ -437,6 +440,7 @@ function enterLiving() {
     bedroom.group.visible = false;
     living.group.visible = true;
     activeRoom = living;
+    trackEvent('gift_room_entered', { room: 'living_room' });
     soo.root.position.copy(living.spawn);
     soo.root.rotation.set(0, Math.PI, 0);
     keys.up = keys.down = keys.left = keys.right = false;
@@ -459,6 +463,7 @@ function enterLiving() {
 // ---------- Gift modal & focus ----------
 function enterGiftModal() {
   if (mode !== 'play' || giftOpened || giftModalDismissed) return;
+  trackEvent('gift_found');
   toastEl.classList.remove('show');
   mode = 'giftModal';
   setControls(false);
@@ -587,6 +592,7 @@ function countTap() {
 
 function beginFinale(basePos) {
   mode = 'opening';
+  trackEvent('gift_opened');
   const g = living.gift;
   focusTitle.textContent = '✨';
   focusSub.textContent = '';
@@ -649,17 +655,22 @@ videoTapBtn.addEventListener('click', () => {
   videoTapBtn.classList.add('hidden');
   video.play().catch(() => {});
 });
-video.addEventListener('playing', () => videoTapBtn.classList.add('hidden'));
+video.addEventListener('playing', () => {
+  videoTapBtn.classList.add('hidden');
+  trackEvent('video_started');
+});
 video.addEventListener('ended', () => {
   videoEndedShown = true;
   videoEnd.classList.remove('hidden');
   sfx.duckMusic(false);
+  trackEvent('video_completed');
 });
 video.addEventListener('play', () => {
   if (videoEndedShown) { videoEndedShown = false; videoEnd.classList.add('hidden'); }
 });
 replayBtn.addEventListener('click', () => {
   sfx.ensure(); sfx.click();
+  trackEvent('video_replayed', {}, { once: false });
   sfx.duckMusic(true);
   videoEnd.classList.add('hidden');
   video.currentTime = 0;
@@ -885,4 +896,4 @@ function boot() {
 boot();
 
 // expose for debugging
-window.__soo = { scene, camera, renderer, soo, bedroom, living, sfx, get mode() { return mode; }, get stage() { return giftStage; } };
+window.__soo = { scene, camera, renderer, soo, bedroom, living, sfx, analytics: getAnalyticsInfo, get mode() { return mode; }, get stage() { return giftStage; } };
