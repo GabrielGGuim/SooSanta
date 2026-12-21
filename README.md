@@ -2,7 +2,7 @@
 
 A cozy little 3D Christmas world made with Three.js + GSAP, mobile-first.
 
-Soo wakes up in a Christmas bedroom on December 25th, walks around with on-screen controls (or arrow keys / WASD), opens the door to the living room, finds the big Christmas tree and her special red gift (`TO: SOO ❤️`). She taps the gift 4 times — shake → ribbon loosens → golden sparkles → lid opens in a golden glow — and the video appears in a windowed player (not fullscreen) with sound.
+Soo wakes up in a Christmas bedroom on December 24th, walks around with on-screen controls (or arrow keys / WASD), opens the door to the living room, finds the big Christmas tree and her special red gift (`TO: SOO ❤️`). She taps the gift 4 times — shake → ribbon loosens → golden sparkles → lid opens in a golden glow — and the video appears in a windowed player (not fullscreen) with sound.
 
 ## Run it
 
