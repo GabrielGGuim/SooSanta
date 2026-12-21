@@ -659,6 +659,16 @@ video.addEventListener('playing', () => {
   videoTapBtn.classList.add('hidden');
   trackEvent('video_started');
 });
+let videoHalfTracked = false;
+video.addEventListener('timeupdate', () => {
+  if (videoHalfTracked) return;
+  const dur = video.duration;
+  if (!Number.isFinite(dur) || dur <= 0) return;
+  if (video.currentTime >= dur / 2) {
+    videoHalfTracked = true;
+    trackEvent('video_half', { at: Math.round(video.currentTime), duration: Math.round(dur) });
+  }
+});
 video.addEventListener('ended', () => {
   videoEndedShown = true;
   videoEnd.classList.remove('hidden');

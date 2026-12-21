@@ -20,6 +20,7 @@ const FUNNEL = [
   ['gift_found', 'Encontrou o presente'],
   ['gift_opened', 'Abriu o presente'],
   ['video_started', 'Começou o vídeo'],
+  ['video_half', 'Chegou à metade do vídeo'],
   ['video_completed', 'Terminou o vídeo']
 ];
 const LABELS = Object.fromEntries(FUNNEL);
