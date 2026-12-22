@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   woodFloorTexture, plaidTexture, rugTexture, nightWindowTexture, labelTexture,
@@ -913,9 +914,6 @@ export function buildBedroom() {
   group.add(box(1.45, 0.11, 0.95, std(0xf3ece0, { roughness: 0.96 }), bedX, 0.63, 2.62, { castShadow: false }));
   // plaid cushion leaning against the white pillows
   group.add(box(0.4, 0.38, 0.12, blanketMat, bedX + 0.3, 0.8, 2.62, { rx: -0.32, rz: 0.08, castShadow: false }));
-  // cozy plush reindeer sitting by the pillows
-  const plush = makePlush();
-  plush.position.set(bedX - 0.02, 0.69, 2.9); plush.rotation.y = 0.15; group.add(plush);
   // red knit throw folded over the foot and draping down the room-facing side
   group.add(box(1.49, 0.07, 0.5, std(0x9a2426, { roughness: 0.98 }), bedX, 0.73, 3.95, { castShadow: false }));
   group.add(box(0.07, 0.62, 0.5, std(0x8f2022, { roughness: 0.98 }), bedX + 0.74, 0.46, 3.95, { castShadow: false }));
@@ -1173,6 +1171,48 @@ export function buildBedroom() {
   // window glow sprite
   const winGlowMat = new THREE.SpriteMaterial({ map: glowTexture(), color: 0x9fc3ff, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false });
   const winGlow = new THREE.Sprite(winGlowMat); winGlow.scale.setScalar(3.0); winGlow.position.set(-3.4, 1.9, 2.8); group.add(winGlow);
+
+  // Textured blue knitted plush (provided GLB + image texture), sitting by the pillows
+  {
+    const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
+    const plushTex = new THREE.TextureLoader().load(`${base}soo-plush-texture.jpg`);
+    plushTex.colorSpace = THREE.SRGBColorSpace;
+    plushTex.anisotropy = 4;
+    const plushMat = new THREE.MeshStandardMaterial({ map: plushTex, roughness: 0.94, metalness: 0 });
+    new GLTFLoader().load(`${base}soo-plush.glb`, (gltf) => {
+      const model = gltf.scene;
+      const bbox = new THREE.Box3().setFromObject(model);
+      const min = bbox.min, max = bbox.max;
+      // The photo texture has white margins: map the model bbox onto the plush content bounds.
+      const uMin = 1 / 940, uMax = 938 / 940;
+      const vBottom = 1 - 1509 / 1673, vTop = 1 - 196 / 1673;
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        const geo = o.geometry;
+        if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+        const pos = geo.getAttribute('position');
+        const uv = new Float32Array(pos.count * 2);
+        for (let i = 0; i < pos.count; i++) {
+          const u = (pos.getX(i) - min.x) / (max.x - min.x);
+          const v = (pos.getY(i) - min.y) / (max.y - min.y);
+          uv[i * 2] = uMin + THREE.MathUtils.clamp(u, 0, 1) * (uMax - uMin);
+          uv[i * 2 + 1] = vBottom + THREE.MathUtils.clamp(v, 0, 1) * (vTop - vBottom);
+        }
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        o.material = plushMat;
+        o.castShadow = true;
+        o.receiveShadow = false;
+      });
+      const scale = 0.30;
+      const holder = new THREE.Group();
+      holder.position.set(bedX - 0.02, 0.69, 2.9);
+      holder.rotation.y = 0.24;
+      model.scale.setScalar(scale);
+      model.position.set(-((min.x + max.x) / 2) * scale, -min.y * scale, -((min.z + max.z) / 2) * scale);
+      holder.add(model);
+      group.add(holder);
+    }, undefined, (err) => console.error('[plush] failed to load', err));
+  }
 
   optimizeStaticMeshes(group, [doorGroup]);
 

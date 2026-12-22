@@ -20,6 +20,8 @@ const controls = $('controls');
 const actionBtn = $('actionBtn');
 const giftModal = $('giftModal');
 const openGiftBtn = $('openGiftBtn');
+const giftModalTitle = document.querySelector('#giftModal h2');
+const giftModalText = document.querySelector('#giftModal p');
 const focusHud = $('focusHud');
 const tapDots = Array.from($('tapDots').children);
 const flash = $('flash');
@@ -119,6 +121,8 @@ let introStep = 0;
 let giftStage = 0;
 let giftOpened = false;
 let giftModalDismissed = false;
+let giftModalMode = 'open'; // open | replay
+let replayArmed = false;
 let camMode = 'script'; // script | follow
 const povEye = new THREE.Vector3(-2.52, 0.94, 2.46);
 let povActive = false;
@@ -134,6 +138,7 @@ const follow = {
   living: { offset: new THREE.Vector3(0, 2.55, 5.0), look: new THREE.Vector3(0, 1.18, 0), fov: 50 }
 };
 const lookSmooth = new THREE.Vector3();
+const followPos = new THREE.Vector3();
 let followOffset = bedroom.introView.pos.clone();
 
 const keys = { up: false, down: false, left: false, right: false };
@@ -319,6 +324,7 @@ function startPlay() {
   // snap camera to follow framing
   const f = follow.bedroom;
   camera.position.set(soo.root.position.x + f.offset.x, f.offset.y, soo.root.position.z + f.offset.z);
+  followPos.copy(camera.position);
   lookSmooth.set(soo.root.position.x, soo.root.position.y + f.look.y, soo.root.position.z);
   camera.fov = f.fov; camera.updateProjectionMatrix();
   camera.lookAt(lookSmooth);
@@ -370,9 +376,16 @@ document.querySelectorAll('.dpad-btn').forEach((btn) => {
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
 });
 
+actionBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (mode === 'play') tryInteract();
+});
 actionBtn.addEventListener('click', () => {
   if (mode === 'play') tryInteract();
 });
+window.addEventListener('pointerup', () => { keys.up = keys.down = keys.left = keys.right = false; });
+window.addEventListener('pointercancel', () => { keys.up = keys.down = keys.left = keys.right = false; });
+window.addEventListener('blur', () => { keys.up = keys.down = keys.left = keys.right = false; });
 
 soundBtn.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -415,17 +428,20 @@ function resolvePosition(x, z, room) {
   return [x, z];
 }
 
-function tryInteract() {
-  if (mode !== 'play' || activeRoom !== bedroom) return;
+function isNearDoor() {
   const d = bedroom.door;
-  if (!d.open && dist2D(soo.root.position.x, soo.root.position.z, d.position.x, d.position.z + 0.95) < 1.55) {
-    d.open = true;
-    sfx.door();
-    gsap.to(d.group.rotation, { y: -1.92, duration: 1.15, ease: 'power2.inOut' });
-    gsap.to(d.light, { intensity: 2.8, duration: 1.2, ease: 'sine.out' });
-    actionBtn.classList.add('hidden');
-    showToast('The living room is glowing… ✨', 2200);
-  }
+  return !d.open && dist2D(soo.root.position.x, soo.root.position.z, d.position.x, d.position.z + 0.95) < 2.6;
+}
+
+function tryInteract() {
+  if (mode !== 'play' || activeRoom !== bedroom || !isNearDoor()) return;
+  const d = bedroom.door;
+  d.open = true;
+  sfx.door();
+  gsap.to(d.group.rotation, { y: -1.92, duration: 1.15, ease: 'power2.inOut' });
+  gsap.to(d.light, { intensity: 2.8, duration: 1.2, ease: 'sine.out' });
+  actionBtn.classList.add('hidden');
+  showToast('The living room is glowing… ✨', 2200);
 }
 
 // ---------- Room transition ----------
@@ -446,6 +462,7 @@ function enterLiving() {
     keys.up = keys.down = keys.left = keys.right = false;
     const f = follow.living;
     camera.position.set(living.spawn.x + f.offset.x, f.offset.y, living.spawn.z + f.offset.z);
+    followPos.copy(camera.position);
     camera.fov = f.fov; camera.updateProjectionMatrix();
     lookSmooth.set(living.spawn.x, f.look.y, living.spawn.z);
     camera.lookAt(lookSmooth);
@@ -466,6 +483,23 @@ function enterGiftModal() {
   trackEvent('gift_found');
   toastEl.classList.remove('show');
   mode = 'giftModal';
+  giftModalMode = 'open';
+  giftModalTitle.textContent = 'A special gift for you';
+  giftModalText.textContent = 'Someone prepared this just for you.';
+  openGiftBtn.textContent = 'OPEN GIFT 🎁';
+  setControls(false);
+  actionBtn.classList.add('hidden');
+  show(giftModal);
+  sfx.chime();
+}
+function enterReplayModal() {
+  if (mode !== 'play' || !giftOpened) return;
+  toastEl.classList.remove('show');
+  mode = 'giftModal';
+  giftModalMode = 'replay';
+  giftModalTitle.textContent = 'Watch it again?';
+  giftModalText.textContent = 'The gift still has a message for you.';
+  openGiftBtn.textContent = 'WATCH AGAIN 🎬';
   setControls(false);
   actionBtn.classList.add('hidden');
   show(giftModal);
@@ -474,14 +508,20 @@ function enterGiftModal() {
 openGiftBtn.addEventListener('click', () => {
   sfx.ensure(); sfx.click();
   hide(giftModal);
-  startGiftFocus();
+  if (giftModalMode === 'replay') startReplay();
+  else startGiftFocus();
 });
 // allow closing modal by tapping backdrop (escape)
 giftModal.addEventListener('pointerdown', (e) => {
   if (e.target === giftModal) {
     hide(giftModal);
-    giftModalDismissed = true;
-    mode = 'play'; setControls(true);
+    if (giftModalMode === 'replay') {
+      replayArmed = false;
+      mode = 'play'; setControls(true);
+    } else {
+      giftModalDismissed = true;
+      mode = 'play'; setControls(true);
+    }
   }
 });
 
@@ -512,6 +552,25 @@ function startGiftFocus() {
     duration: 1.45, ease: 'power2.inOut',
     onUpdate: () => { /* keep camState driving in loop */ }
   });
+}
+
+function startReplay() {
+  if (!giftOpened) return;
+  mode = 'opening';
+  trackEvent('video_replayed', {}, { once: false });
+  sfx.ensure(); sfx.magic(); sfx.duckMusic(true);
+  focusHud.classList.add('hidden');
+  document.body.classList.remove('focus');
+  setControls(false);
+  videoEndedShown = false;
+  videoEnd.classList.add('hidden');
+  videoTapBtn.classList.add('hidden');
+  try { video.currentTime = 0; } catch (_) {}
+  const playPromise = video.play();
+  if (playPromise && playPromise.catch) playPromise.catch(() => { showVideo(true); });
+  flash.classList.add('on');
+  gsap.delayedCall(0.25, () => flash.classList.remove('on'));
+  setTimeout(() => { showVideo(false); }, 280);
 }
 
 function updateTapDots() {
@@ -703,11 +762,14 @@ function returnToRoom() {
   mode = 'play';
   giftOpened = true;
   soo.root.visible = true;
-  soo.root.position.set(0.4, 0, -3.85);
+  const [rx, rz] = resolvePosition(0.15, -2.45, living);
+  soo.root.position.set(rx, 0, rz);
   soo.root.rotation.set(0, Math.PI + 0.45, 0);
+  replayArmed = true;
   const f = follow.living;
   const px = soo.root.position.x, pz = soo.root.position.z;
   camera.position.set(px + f.offset.x, f.offset.y, pz + f.offset.z);
+  followPos.copy(camera.position);
   camera.fov = f.fov; camera.updateProjectionMatrix();
   lookSmooth.set(px, f.look.y, pz);
   camera.lookAt(lookSmooth);
@@ -726,11 +788,12 @@ function updateFollowCamera(dt, f) {
   parallax.x += (parallax.tx - parallax.x) * (1 - Math.exp(-dt * 2.5));
   parallax.y += (parallax.ty - parallax.y) * (1 - Math.exp(-dt * 2.5));
   const desired = tmpDir.set(soo.root.position.x + f.offset.x, f.offset.y, soo.root.position.z + f.offset.z);
-  camera.position.lerp(desired, 1 - Math.exp(-dt * 5.2));
+  followPos.lerp(desired, 1 - Math.exp(-dt * 5.2));
   lookSmooth.lerp(tmpDir.set(soo.root.position.x, soo.root.position.y + f.look.y, soo.root.position.z), 1 - Math.exp(-dt * 7));
-  // gentle handheld sway + pointer parallax
-  camera.position.x += parallax.x * 0.15 + Math.sin(time * 0.55) * 0.028;
-  camera.position.y += -parallax.y * 0.08 + Math.sin(time * 0.75) * 0.018;
+  // very subtle handheld breathing + pointer parallax, applied after smoothing
+  const swayX = parallax.x * 0.035 + Math.sin(time * 0.55) * 0.006;
+  const swayY = -parallax.y * 0.02 + Math.sin(time * 0.75) * 0.004;
+  camera.position.set(followPos.x + swayX, followPos.y + swayY, followPos.z);
   camera.lookAt(lookSmooth);
 }
 
@@ -768,7 +831,7 @@ function updateInteractionUI() {
   if (mode === 'play') {
     if (activeRoom === bedroom) {
       const d = bedroom.door;
-      const near = !d.open && dist2D(soo.root.position.x, soo.root.position.z, d.position.x, d.position.z + 0.95) < 1.55;
+      const near = isNearDoor();
       actionBtn.classList.toggle('hidden', !near);
       if (near) actionBtn.textContent = '🚪 Open Door';
       if (d.open && soo.root.position.x > 1.03 && soo.root.position.x < 2.25 && soo.root.position.z < 0.62) {
@@ -776,14 +839,18 @@ function updateInteractionUI() {
       }
     } else if (activeRoom === living) {
       actionBtn.classList.add('hidden');
+      const gp = living.gift.position;
+      const d = dist2D(soo.root.position.x, soo.root.position.z, gp.x, gp.z);
       if (!giftOpened && !giftModalDismissed) {
-        const gp = living.gift.position;
-        const d = dist2D(soo.root.position.x, soo.root.position.z, gp.x, gp.z);
         if (d < 1.72) enterGiftModal();
       } else if (giftModalDismissed && !giftOpened) {
-        const gp = living.gift.position;
-        const d = dist2D(soo.root.position.x, soo.root.position.z, gp.x, gp.z);
         if (d > 2.4) giftModalDismissed = false;
+      } else if (giftOpened) {
+        if (!replayArmed && d > 2.7) replayArmed = true;
+        if (replayArmed && d < 1.72) {
+          replayArmed = false;
+          enterReplayModal();
+        }
       }
     }
   }
