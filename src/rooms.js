@@ -197,133 +197,6 @@ function makeGiftBox(w, h, d, color, ribbonColor, opts = {}) {
   return g;
 }
 
-function buildChristmasTree() {
-  const g = new THREE.Group();
-  // tree skirt
-  const skirtTex = rugTexture('#8e1a1f', '#e2bd77', '#7a1519', 'snow');
-  // use plain circular red velvet skirt
-  const skirt = new THREE.Mesh(new THREE.CircleGeometry(2.15, 48), std(0x7d181c, { roughness: 0.98 }));
-  skirt.rotation.x = -Math.PI / 2; skirt.position.y = 0.018; skirt.receiveShadow = true; g.add(skirt);
-  const skirtTrim = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.035, 8, 48), std(0xe2bd77, { roughness: 0.5, metalness: 0.35 }));
-  skirtTrim.rotation.x = Math.PI / 2; skirtTrim.position.y = 0.035; g.add(skirtTrim);
-  // trunk
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.27, 0.95, 12), std(0x4b2e1b, { roughness: 0.95 }));
-  trunk.position.y = 0.5; trunk.castShadow = true; trunk.receiveShadow = true; g.add(trunk);
-
-  // layered foliage
-  const greens = [0x0c3320, 0x10402a, 0x0b2c1c, 0x145033, 0x0e3a25];
-  const layers = 11;
-  const bottomY = 0.9, totalH = 4.0;
-  const layerCones = [];
-  for (let i = 0; i < layers; i++) {
-    const t = i / (layers - 1);
-    const r = 1.95 * (1 - t * 0.84) + 0.06;
-    const h = 0.86 - t * 0.22;
-    const y = bottomY + t * totalH;
-    const geo = new THREE.ConeGeometry(r, h, 13, 1, false);
-    const m = new THREE.Mesh(geo, std(greens[i % greens.length], { roughness: 0.93, flatShading: true }));
-    m.position.y = y + h * 0.28;
-    m.rotation.y = i * 0.7;
-    m.castShadow = i < 6; m.receiveShadow = true;
-    g.add(m); layerCones.push(m);
-  }
-  const treeTop = bottomY + totalH + 0.14;
-
-  // ornaments: instanced baubles
-  const ornGeo = new THREE.SphereGeometry(1, 12, 10);
-  const ornMat = new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 0.65, color: 0xffffff });
-  const ornCount = 72;
-  const ornMesh = new THREE.InstancedMesh(ornGeo, ornMat, ornCount);
-  const dummy = new THREE.Object3D();
-  const palette = [0xd42a2a, 0xe7c05a, 0xb01f2d, 0x2f7a4d, 0xc9d3dc, 0xd42a2a, 0xf2b64c, 0xe7c05a];
-  const col = new THREE.Color();
-  for (let i = 0; i < ornCount; i++) {
-    // pick height biased lower
-    const t = Math.pow(Math.random(), 0.9);
-    const y = 1.05 + t * (treeTop - 1.1);
-    const frac = (y - 1.05) / (treeTop - 1.05);
-    const rAt = (1.78 * (1 - frac * 0.86) + 0.04) * (0.68 + Math.random() * 0.3);
-    const a = Math.random() * Math.PI * 2;
-    const r = 0.06 + Math.random() * 0.04;
-    dummy.position.set(Math.cos(a) * rAt, y, Math.sin(a) * rAt);
-    dummy.scale.setScalar(r);
-    dummy.updateMatrix();
-    ornMesh.setMatrixAt(i, dummy.matrix);
-    col.setHex(palette[i % palette.length]);
-    ornMesh.setColorAt(i, col);
-  }
-  ornMesh.castShadow = true;
-  g.add(ornMesh);
-
-  // flocked snow on branches (instanced small white blobs)
-  const snowGeo = new THREE.IcosahedronGeometry(1, 0);
-  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf2f5f8, roughness: 0.95 });
-  const snowCount = 68;
-  const snowMesh = new THREE.InstancedMesh(snowGeo, snowMat, snowCount);
-  for (let i = 0; i < snowCount; i++) {
-    const t = Math.random();
-    const y = 1.0 + t * (treeTop - 1.2);
-    const frac = (y - 1.05) / (treeTop - 1.05);
-    const rAt = (1.8 * (1 - frac * 0.86) + 0.03) * (0.82 + Math.random() * 0.18);
-    const a = Math.random() * Math.PI * 2;
-    dummy.position.set(Math.cos(a) * rAt, y, Math.sin(a) * rAt);
-    dummy.scale.set(0.03 + Math.random() * 0.025, 0.012 + Math.random() * 0.012, 0.035 + Math.random() * 0.03);
-    dummy.rotation.set(Math.random(), Math.random(), Math.random());
-    dummy.updateMatrix(); snowMesh.setMatrixAt(i, dummy.matrix);
-  }
-  g.add(snowMesh);
-
-  // tree lights as additive points
-  const lightCount = 170;
-  const pos = new Float32Array(lightCount * 3);
-  const cols = new Float32Array(lightCount * 3);
-  const lightCols = [0xffd27a, 0xffb36b, 0xfff3c4, 0xff8d7a, 0xa8d8ff, 0xffe08a];
-  for (let i = 0; i < lightCount; i++) {
-    const t = Math.pow(Math.random(), 0.85);
-    const y = 1.02 + t * (treeTop - 1.05);
-    const frac = (y - 1.05) / (treeTop - 1.0);
-    const rAt = (1.78 * (1 - frac * 0.86) + 0.04) * (0.78 + Math.random() * 0.24);
-    const a = Math.random() * Math.PI * 2;
-    pos[i * 3] = Math.cos(a) * rAt; pos[i * 3 + 1] = y; pos[i * 3 + 2] = Math.sin(a) * rAt;
-    col.setHex(lightCols[i % lightCols.length]);
-    cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
-  }
-  const lightGeo = new THREE.BufferGeometry();
-  lightGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  lightGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-  const lightMat = new THREE.PointsMaterial({
-    map: glowTexture(), size: 0.26, vertexColors: true, transparent: true, opacity: 0.95,
-    depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
-  });
-  const lights = new THREE.Points(lightGeo, lightMat);
-  g.add(lights);
-
-  // gold star topper
-  const starShape = new THREE.Shape();
-  const spikes = 5, outer = 0.32, inner = 0.135;
-  for (let i = 0; i < spikes * 2; i++) {
-    const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
-    const r = i % 2 === 0 ? outer : inner;
-    const x = Math.cos(a) * r, y = Math.sin(a) * r;
-    if (i === 0) starShape.moveTo(x, y); else starShape.lineTo(x, y);
-  }
-  starShape.closePath();
-  const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 2 });
-  const starMat = new THREE.MeshStandardMaterial({ color: 0xffd24a, emissive: 0xffab2e, emissiveIntensity: 1.65, metalness: 0.65, roughness: 0.25 });
-  const star = new THREE.Mesh(starGeo, starMat);
-  star.position.set(0, treeTop + 0.28, 0); star.rotation.z = 0;
-  g.add(star);
-  const starGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffc24a, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
-  starGlow.scale.setScalar(1.5); starGlow.position.copy(star.position); g.add(starGlow);
-  const starLight = new THREE.PointLight(0xffcf7a, 1.8, 6, 2);
-  starLight.position.set(0, treeTop + 0.25, 0.4); g.add(starLight);
-
-  // warm lights embedded in tree
-  const tl1 = new THREE.PointLight(0xffc06e, 2.5, 7, 2); tl1.position.set(0.8, 2.2, 0.8); g.add(tl1);
-
-  return { group: g, star, starGlow, starLight, lights, treeTop };
-}
-
 function buildSpecialGift() {
   const root = new THREE.Group();
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xe8c15c, metalness: 0.65, roughness: 0.28, emissive: 0x4a3208, emissiveIntensity: 0.5 });
@@ -947,7 +820,7 @@ export function buildBedroom() {
   nsPlant.position.set(nsX + 0.19, 0.575, nsZ - 0.13); group.add(nsPlant);
   // mini wrapped gift now sits on the dresser
   const miniGift = makeGiftBox(0.16, 0.12, 0.16, 0xd8c7a8, 0xa41d24);
-  miniGift.position.set(3.14, 0.93, 3.0); group.add(miniGift);
+  miniGift.position.set(3.44, 0.93, 2.9); group.add(miniGift);
   colliders.push({ type: 'box', minX: nsX - 0.32, maxX: nsX + 0.32, minZ: nsZ - 0.27, maxZ: nsZ + 0.27 });
 
   // Rug
@@ -1145,9 +1018,9 @@ export function buildBedroom() {
   rp2.position.set(3.55, rsh2Y, 3.38); rp2.rotation.y = -0.4; group.add(rp2);
 
   // dresser top: candle + small plant (lamp and snow globe already there)
-  const drCandle = makeCandle(0.12, 0.02); drCandle.position.set(drX - 0.15, 0.93, drZ + 0.02); group.add(drCandle);
+  const drCandle = makeCandle(0.12, 0.02); drCandle.position.set(drX + 0.22, 0.93, drZ + 0.05); group.add(drCandle);
   const drPlant = makePottedPlant({ size: 0.8, trailing: 2 });
-  drPlant.position.set(drX - 0.02, 0.93, drZ - 0.08); drPlant.rotation.y = 0.3; group.add(drPlant);
+  drPlant.position.set(drX - 0.1, 0.93, drZ - 0.15); drPlant.rotation.y = 0.3; group.add(drPlant);
 
   // lights for room
   const hemi = new THREE.HemisphereLight(0xe6d2b4, 0x5a4232, 0.8);
@@ -1212,6 +1085,48 @@ export function buildBedroom() {
       holder.add(model);
       group.add(holder);
     }, undefined, (err) => console.error('[plush] failed to load', err));
+  }
+
+  // Crocheted red rose in a glass pitcher (provided GLB + image texture) on the dresser
+  {
+    const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
+    const roseTex = new THREE.TextureLoader().load(`${base}soo-rose-texture.jpg`);
+    roseTex.colorSpace = THREE.SRGBColorSpace;
+    roseTex.anisotropy = 4;
+    const roseMat = new THREE.MeshStandardMaterial({ map: roseTex, roughness: 0.86, metalness: 0.02 });
+    new GLTFLoader().load(`${base}soo-rose.glb`, (gltf) => {
+      const model = gltf.scene;
+      const bbox = new THREE.Box3().setFromObject(model);
+      const min = bbox.min, max = bbox.max;
+      // Image content bounds (1086x1448 source): x 342..850, y 52..1328.
+      const uMin = 342 / 1086, uMax = 851 / 1086;
+      const vBottom = 1 - 1329 / 1448, vTop = 1 - 52 / 1448;
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        const geo = o.geometry;
+        if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+        const pos = geo.getAttribute('position');
+        const uv = new Float32Array(pos.count * 2);
+        for (let i = 0; i < pos.count; i++) {
+          const u = (pos.getX(i) - min.x) / (max.x - min.x);
+          const v = (pos.getY(i) - min.y) / (max.y - min.y);
+          uv[i * 2] = uMin + THREE.MathUtils.clamp(u, 0, 1) * (uMax - uMin);
+          uv[i * 2 + 1] = vBottom + THREE.MathUtils.clamp(v, 0, 1) * (vTop - vBottom);
+        }
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        o.material = roseMat;
+        o.castShadow = true;
+        o.receiveShadow = false;
+      });
+      const scale = 0.28;
+      const holder = new THREE.Group();
+      holder.position.set(3.05, 0.925, 3.12);
+      holder.rotation.y = -0.5;
+      model.scale.setScalar(scale);
+      model.position.set(-((min.x + max.x) / 2) * scale, -min.y * scale, -((min.z + max.z) / 2) * scale);
+      holder.add(model);
+      group.add(holder);
+    }, undefined, (err) => console.error('[rose] failed to load', err));
   }
 
   optimizeStaticMeshes(group, [doorGroup]);
@@ -1846,27 +1761,58 @@ export function buildLivingRoom() {
   const rug = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 4.4), new THREE.MeshStandardMaterial({ map: snowflakeRugTexture(), roughness: 0.97 }));
   rug.rotation.x = -Math.PI / 2; rug.position.set(0.75, 0.014, -4.35); rug.receiveShadow = true; group.add(rug);
 
-  // Christmas tree
-  const tree = buildChristmasTree();
-  tree.group.position.set(0, 0, -7.05);
-  tree.group.scale.set(0.96, 0.54, 0.96);
-  group.add(tree.group);
-  // red ribbon spiralling around the tree
+  // Christmas tree (provided GLB + image texture)
   {
-    const ribbonMat = std(0xb01f2a, { roughness: 0.55, metalness: 0.08 });
-    const pts = [];
-    const localTop = 5.04;
-    for (let i = 0; i <= 96; i++) {
-      const t = i / 96;
-      const localY = 1.35 + t * 3.2;
-      const frac = THREE.MathUtils.clamp((localY - 1.05) / (localTop - 1.05), 0, 1);
-      const rr = (1.78 * (1 - frac * 0.86) + 0.04) * 1.12;
-      const ang = 0.6 + t * Math.PI * 2 * 2.35;
-      pts.push(new THREE.Vector3(Math.cos(ang) * rr, localY, Math.sin(ang) * rr));
-    }
-    const ribbon = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 180, 0.065, 6, false), ribbonMat);
-    ribbon.castShadow = false;
-    tree.group.add(ribbon);
+    const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
+    const treeTex = new THREE.TextureLoader().load(`${base}soo-tree-texture.jpg`);
+    treeTex.colorSpace = THREE.SRGBColorSpace;
+    treeTex.anisotropy = 4;
+    const treeMat = new THREE.MeshStandardMaterial({ map: treeTex, emissiveMap: treeTex, emissive: 0xffffff, emissiveIntensity: 0.38, roughness: 0.85, metalness: 0.02 });
+    new GLTFLoader().load(`${base}soo-tree.glb`, (gltf) => {
+      const model = gltf.scene;
+      const bbox = new THREE.Box3().setFromObject(model);
+      const min = bbox.min, max = bbox.max;
+      // Image content bounds (1254x1254 source): x 159..1099, y 0..1239.
+      const uMin = 159 / 1254, uMax = 1100 / 1254;
+      const vBottom = 1 - 1240 / 1254, vTop = 1.0;
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        const geo = o.geometry;
+        if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+        const pos = geo.getAttribute('position');
+        const uv = new Float32Array(pos.count * 2);
+        for (let i = 0; i < pos.count; i++) {
+          const u = (pos.getX(i) - min.x) / (max.x - min.x);
+          const v = (pos.getY(i) - min.y) / (max.y - min.y);
+          uv[i * 2] = uMin + THREE.MathUtils.clamp(u, 0, 1) * (uMax - uMin);
+          uv[i * 2 + 1] = vBottom + THREE.MathUtils.clamp(v, 0, 1) * (vTop - vBottom);
+        }
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        o.material = treeMat;
+        o.castShadow = true;
+        o.receiveShadow = false;
+      });
+      const scale = 1.42;
+      const holder = new THREE.Group();
+      holder.position.set(0, 0.015, -7.05);
+      model.scale.setScalar(scale);
+      model.position.set(-((min.x + max.x) / 2) * scale, -min.y * scale, -((min.z + max.z) / 2) * scale);
+      holder.add(model);
+      group.add(holder);
+    }, undefined, (err) => console.error('[tree] failed to load', err));
+    const treeWarm = new THREE.PointLight(0xffd28a, 4.6, 8.5, 2);
+    treeWarm.position.set(0.25, 2.0, -5.85);
+    group.add(treeWarm);
+    const treeTop = new THREE.PointLight(0xffe3ad, 2.4, 5.5, 2);
+    treeTop.position.set(0, 2.68, -6.55);
+    group.add(treeTop);
+    const treeGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture(), color: 0xffc46b, transparent: true, opacity: 0.24,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    treeGlow.scale.set(3.4, 3.4, 1);
+    treeGlow.position.set(0, 1.5, -6.45);
+    group.add(treeGlow);
   }
   colliders.push({ type: 'circle', x: 0, z: -7.05, r: 1.78 });
 
@@ -1986,17 +1932,12 @@ export function buildLivingRoom() {
       fp.scale.x = 1 + Math.sin(time * (4.8 + i) + i * 2) * 0.05;
     }
     emberGlow.material.opacity = 0.5 + Math.sin(time * 8) * 0.08;
-    tree.star.rotation.y = Math.sin(time * 0.7) * 0.22;
-    tree.starGlow.material.opacity = 0.72 + Math.sin(time * 2.2) * 0.12;
-    tree.starGlow.scale.setScalar(1.05 + Math.sin(time * 2.2) * 0.06);
-    tree.starLight.intensity = 2.0 + Math.sin(time * 2.2) * 0.25;
-    tree.lights.material.opacity = 0.9 + Math.sin(time * 3) * 0.08;
     special.aura.material.opacity = 0.3 + Math.sin(time * 2.6) * 0.08;
     special.updateParticles(dt, time);
     for (const u of updaters) u(dt);
   }
 
-  optimizeStaticMeshes(group, [special.root, tree.star, ...flames]);
+  optimizeStaticMeshes(group, [special.root, ...flames]);
 
   return {
     group, updaters, colliders, bounds, update,
