@@ -4,7 +4,7 @@ import { Sfx } from './audio.js';
 import { createSoo } from './character.js';
 import { buildBedroom, buildLivingRoom } from './rooms.js';
 import { glowTexture } from './utils.js';
-import { initAnalytics, trackEvent, getAnalyticsInfo } from './analytics.js';
+import { initAnalytics, trackEvent } from './analytics.js';
 
 gsap.ticker.lagSmoothing(0);
 
@@ -973,4 +973,4 @@ function boot() {
 boot();
 
 // expose for debugging
-window.__soo = { scene, camera, renderer, soo, bedroom, living, sfx, analytics: getAnalyticsInfo, get mode() { return mode; }, get stage() { return giftStage; } };
+window.__soo = { scene, camera, renderer, soo, bedroom, living, sfx, get mode() { return mode; }, get stage() { return giftStage; } };

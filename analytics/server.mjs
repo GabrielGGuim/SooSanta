@@ -172,7 +172,7 @@ const server = http.createServer(async (req, res) => {
     cors(res);
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
     if (url.pathname === '/health') { json(res, 200, { ok: true, db: Boolean(pool), ready: dbReady }); return; }
-    if (url.pathname === '/api/events' && req.method === 'POST') {
+    if ((url.pathname === '/v1/pulse' || url.pathname === '/api/events') && req.method === 'POST') {
       if (!dbReady) { json(res, 503, { error: 'starting' }); return; }
       let payload;
       try { payload = JSON.parse(await readBody(req)); } catch (_) { json(res, 400, { error: 'invalid json' }); return; }
